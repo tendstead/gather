@@ -1,5 +1,5 @@
 # Build compatible Go 1.26 source with the patched 1.26 toolchain.
-FROM golang:1.26.11 AS go-tools
+FROM golang:1.27.4 AS go-tools
 # Tests validate real local media with the same FFmpeg/ffprobe protocol as runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && \
     rm -rf /var/lib/apt/lists/*
@@ -14,7 +14,7 @@ COPY scripts/licenses.mjs /src/scripts/licenses.mjs
 COPY LICENSE NOTICE /src/
 RUN node /src/scripts/licenses.mjs && npm run build
 
-FROM golang:1.26.11 AS server
+FROM golang:1.27.4 AS server
 WORKDIR /src
 ENV GOTOOLCHAIN=local
 COPY go.mod go.sum ./
@@ -26,7 +26,7 @@ COPY scripts/go-notices.sh /tmp/go-notices.sh
 RUN sh /tmp/go-notices.sh >> cmd/server/static/third-party-notices.txt && \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /gather ./cmd/server
 
-FROM denoland/deno:alpine-2.9.8 AS deno
+FROM denoland/deno:alpine-2.9.9 AS deno
 FROM debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS runtime-tools
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata ffmpeg python3 wget && \
     rm -rf /var/lib/apt/lists/* && \
