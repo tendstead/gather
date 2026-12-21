@@ -1,0 +1,11 @@
+name: Feature request
+description: Explain a useful workflow or improvement.
+body:
+  - type: textarea
+    id: need
+    attributes: {label: What are you trying to do?}
+    validations: {required: true}
+  - type: textarea
+    id: outcome
+    attributes: {label: Desired result and alternatives}
+    validations: {required: true}
