@@ -4,7 +4,7 @@ FROM golang:1.27.4 AS go-tools
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && \
     rm -rf /var/lib/apt/lists/*
 
-FROM node:24.22.2-alpine3.23 AS web
+FROM node:26.14.0-alpine3.23 AS web
 WORKDIR /src/web
 COPY web/package*.json ./
 COPY web/scripts/ scripts/
