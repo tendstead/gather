@@ -1,0 +1,21 @@
+repos:
+  - repo: local
+    hooks:
+      - id: gather-format
+        name: Gather formatting
+        entry: make fmt-check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: gather-lint
+        name: Gather lint and types
+        entry: make lint vet
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: gather-test
+        name: Gather tests
+        entry: make test
+        language: system
+        pass_filenames: false
+        always_run: true

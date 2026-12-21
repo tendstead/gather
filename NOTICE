@@ -1,0 +1,12 @@
+Gather
+Copyright 2026 Alexander Heinecke
+
+Original Gather material is licensed under Elastic License 2.0 (Elastic-2.0).
+The release tooling is reused with the copyright owner's authorization; see
+docs/references.md for provenance. Third-party dependencies and external tools
+retain their own licenses. Distribution includes generated third-party notices,
+a package inventory, original LICENSE and this NOTICE.
+
+The published @tendstead/ui 0.1.1 package is MIT-licensed. Gather applies an
+additive localization patch during dependency installation; its original license
+and copyright notices are retained in generated dependency notices.
