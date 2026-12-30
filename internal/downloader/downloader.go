@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"github.com/tendstead/gather/internal/domain"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -36,7 +35,8 @@ func Run(ctx context.Context, binary string, args, env []string) ([]byte, error)
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	out := &limitedBuffer{limit: 16 << 20}
 	c.Stdout = out
-	c.Stderr = io.Discard
+	var stderr stderrTail
+	c.Stderr = &stderr
 	c.WaitDelay = 4 * time.Second
 	c.Cancel = func() error {
 		if c.Process == nil {
@@ -53,7 +53,7 @@ func Run(ctx context.Context, binary string, args, env []string) ([]byte, error)
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
-		return nil, errors.New("media tool failed; source may be unavailable, restricted or unsupported")
+		return nil, classifyFailure(stderr, e)
 	}
 	return out.b.Bytes(), nil
 }
@@ -181,6 +181,9 @@ func (d *Downloader) Metadata(ctx context.Context, u string) (domain.MediaItem, 
 	if e = json.Unmarshal(b, &r); e != nil {
 		return domain.MediaItem{}, errors.New("invalid media metadata")
 	}
+	if r.Type == "playlist" || r.Type == "multi_video" || r.Entries != nil {
+		return domain.MediaItem{}, errors.New("use Preview items to select individual playlist entries")
+	}
 	return r.item(u), nil
 }
 func OutputPath(dir, output string) (string, error) {
@@ -245,7 +248,7 @@ func (d *Downloader) Probe(ctx context.Context, path, mode string) (Probe, error
 	}
 	b, e := Run(ctx, bin, []string{"-v", "error", "-protocol_whitelist", "file,pipe,crypto,data", "-show_format", "-show_streams", "-of", "json", "--", path}, nil)
 	if e != nil {
-		return Probe{}, errors.New("output validation failed: ffprobe could not read the file")
+		return Probe{}, fmt.Errorf("output validation failed: %w", e)
 	}
 	var v struct {
 		Format struct {
@@ -288,7 +291,7 @@ func (d *Downloader) Tag(ctx context.Context, path, artist, title string) error 
 	defer func() { _ = os.Remove(out) }()
 	_, e := Run(ctx, bin, []string{"-v", "error", "-nostdin", "-protocol_whitelist", "file,pipe,crypto,data", "-i", path, "-map", "0", "-map_metadata", "0", "-c", "copy", "-id3v2_version", "3", "-metadata", "artist=" + artist, "-metadata", "title=" + title, out}, nil)
 	if e != nil {
-		return fmt.Errorf("MP3 tag update failed")
+		return fmt.Errorf("MP3 tag update failed: %w", e)
 	}
 	if _, e = d.Probe(ctx, out, "audio"); e != nil {
 		return e

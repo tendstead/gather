@@ -5,6 +5,10 @@ playlists and subscriptions. It uses yt-dlp and FFmpeg, with PostgreSQL for dura
 state. Personal profiles organize recipes, inboxes and notifications; the media
 library is shared.
 
+Use **Direct download** for a single link or **Preview items** to select playlist
+entries and adjust individual recipes. Gather saves to the server library by
+default. Check **Download to this device** for a browser download.
+
 Choose the Music recipe for MP3 audio or Video for the best available video/audio
 without a resolution cap. Browser downloads are prepared on the server and handed
 to the browser as attachments. Media marked missing stays in history; downloading

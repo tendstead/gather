@@ -26,6 +26,9 @@ func TestDiscoveryParsesPlaylistBeforeImages(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := &Downloader{Binary: func() string { return p }, ProxyURL: "http://127.0.0.1:1"}
+	if _, err := d.Metadata(context.Background(), "https://example.org/list"); err == nil || !strings.Contains(err.Error(), "Preview items") {
+		t.Fatalf("single download accepted playlist or lacked guidance: %v", err)
+	}
 	items, list, e := d.Discover(context.Background(), "https://example.org/list")
 	if e != nil || !list || len(items) != 1 || items[0].Title != "Title" {
 		t.Fatalf("%+v %t %v", items, list, e)

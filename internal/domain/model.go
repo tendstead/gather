@@ -82,6 +82,8 @@ type InboxItem struct {
 	Status         string `json:"status"`
 }
 type Job struct {
+	ErrorCode      string    `json:"error_code,omitempty"`
+	FailureStage   string    `json:"failure_stage,omitempty"`
 	AllowDuplicate bool      `json:"allow_duplicate,omitempty"`
 	ID             string    `json:"id"`
 	UserID         string    `json:"user_id"`

@@ -32,6 +32,8 @@ if "--dump-single-json" in args:
             "webpage_url": "https://www.youtube.com/watch?v=fixture-second"}]}
     print(json.dumps(item))
     raise SystemExit(0)
+if identity.startswith("fail-download-"):
+    raise SystemExit("ERROR: HTTP Error 429: Too Many Requests Cookie: fixture-secret")
 if "--paths" not in args:
     raise SystemExit("Fixture requires a bounded output directory")
 directory = Path(args[args.index("--paths") + 1])

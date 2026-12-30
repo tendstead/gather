@@ -8,9 +8,11 @@ import (
 	"github.com/tendstead/gather/internal/library"
 	"github.com/tendstead/gather/internal/store"
 	"github.com/tendstead/gather/internal/tools"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -300,6 +302,7 @@ func (s *Service) Retry(ctx context.Context, user, id string) error {
 				}
 				j.State = "queued"
 				j.Error = ""
+				j.ErrorCode, j.FailureStage, j.ToolVersion = "", "", ""
 				j.Progress = 0
 				j.UpdatedAt = time.Now().UTC()
 				return nil
@@ -416,12 +419,31 @@ func (s *Service) setState(ctx context.Context, id, state string, progress float
 		return errors.New("job disappeared")
 	})
 }
+
+var releaseVersion = regexp.MustCompile(`^[0-9]{4}\.[0-9]{2}\.[0-9]{2}([.-][0-9]{1,8})?$`)
+
+func logFailure(logger *slog.Logger, id, phase, version string, err error) string {
+	if !releaseVersion.MatchString(version) {
+		version = "unknown"
+	}
+	code, exit := "job", -1
+	var tool *downloader.ToolError
+	if errors.As(err, &tool) {
+		code, exit = tool.Code, tool.ExitCode
+	} else if errors.Is(err, context.DeadlineExceeded) {
+		code = "timeout"
+	}
+	logger.Error("download failed", "job_id", id, "stage", phase, "yt_dlp_version", version, "reason", code, "exit_code", exit)
+	return code
+}
+
 func (s *Service) run(parent context.Context, j domain.Job) {
 	ctx, cancel := context.WithTimeout(parent, 6*time.Hour)
 	s.mu.Lock()
 	s.cancels[j.ID] = cancel
 	s.mu.Unlock()
 	defer func() { cancel(); s.mu.Lock(); delete(s.cancels, j.ID); delete(s.running, j.ID); s.mu.Unlock() }()
+	phase, version := "startup", ""
 	failure := func(e error) {
 		state := "failed"
 		if parent.Err() != nil {
@@ -442,12 +464,27 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 			state = "skipped"
 		}
 		_ = s.Store.Update(context.Background(), func(st *domain.State) error {
-			for _, v := range st.Jobs {
-				if v.ID == j.ID && v.State == "cancelled" {
+			for i := range st.Jobs {
+				job := &st.Jobs[i]
+				if job.ID != j.ID {
+					continue
+				}
+				if job.State == "cancelled" {
 					return nil
 				}
+				if state == "failed" {
+					job.ErrorCode = logFailure(slog.Default(), j.ID, phase, version, e)
+					job.FailureStage = phase
+				}
+				break
 			}
-			finish(st, j.ID, state, e.Error())
+			message := e.Error()
+			var pathErr *os.PathError
+			var linkErr *os.LinkError
+			if errors.As(e, &pathErr) || errors.As(e, &linkErr) {
+				message = "File operation failed. Check storage availability and permissions."
+			}
+			finish(st, j.ID, state, message)
 			return nil
 		})
 	}
@@ -471,7 +508,7 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 		failure(err)
 		return
 	}
-	version := strings.TrimSpace(string(versionBytes))
+	version = strings.TrimSpace(string(versionBytes))
 	if version == "" || len(version) > 100 || strings.ContainsAny(version, "\r\n") {
 		failure(errors.New("media tool returned an invalid version"))
 		return
@@ -492,6 +529,7 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 		return
 	}
 
+	phase = "staging"
 	stage := filepath.Join(s.Library.Tmp, "jobs", j.ID)
 	if e := os.RemoveAll(stage); e != nil {
 		failure(errors.New("abandoned staging could not be cleared"))
@@ -501,6 +539,7 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 		failure(errors.New("temporary storage is not writable"))
 		return
 	}
+	phase = "metadata"
 	item, e := dl.Metadata(ctx, j.URL)
 	if e != nil {
 		failure(e)
@@ -510,6 +549,7 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 		failure(errors.New("source is live, upcoming or has no stable identity"))
 		return
 	}
+	phase = "preflight"
 	if e = s.Preflight(ctx, j, item); e != nil {
 		failure(e)
 		return
@@ -542,6 +582,7 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 		failure(e)
 		return
 	}
+	phase = "download"
 	p, e := dl.Download(ctx, j.URL, stage, j.Recipe)
 	if e != nil {
 		failure(e)
@@ -551,6 +592,7 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 		failure(e)
 		return
 	}
+	phase = "render"
 	ext := strings.TrimPrefix(filepath.Ext(p), ".")
 	preview, e := domain.Render(j.Recipe, item, ext)
 	if e != nil {
@@ -561,11 +603,13 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 		preview.Filename = j.Filename
 	}
 	if j.Recipe.Mode == "audio" && j.Recipe.EmbedMetadata {
+		phase = "tagging"
 		if e = dl.Tag(ctx, p, preview.Artist, preview.Title); e != nil {
 			failure(e)
 			return
 		}
 	}
+	phase = "validation"
 	probe, e := dl.Probe(ctx, p, j.Recipe.Mode)
 	if e != nil {
 		failure(e)
@@ -575,6 +619,7 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 		failure(errors.New("output duration is substantially shorter than source metadata"))
 		return
 	}
+	phase = "storage"
 	info, e := os.Stat(p)
 	if e != nil {
 		failure(e)
@@ -607,6 +652,7 @@ func (s *Service) run(parent context.Context, j domain.Job) {
 		f.RootID, _, _ = strings.Cut(j.Recipe.Destination, "/")
 	}
 	f.Path = target
+	phase = "finalization"
 	if e = s.finalize(ctx, j, p, f); e != nil {
 		failure(e)
 		return
