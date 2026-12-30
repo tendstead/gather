@@ -17,7 +17,7 @@ frontend lives in `web`, builds with `npm run build`, and produces `web/build`.
 Docker copies that build into the Go embed directory before compiling. Runtime
 external tools are subprocesses, never linked application libraries.
 
-The module remains compatible with Go 1.26.2. Containers use Go 1.26.11 to include
+The module remains compatible with Go 1.26.2. Containers use Go 1.26.12 to include
 later standard-library fixes and disable implicit toolchain downloads. Tool images
 pin Node 24.22.2, Playwright 1.63.0, golangci-lint 2.15.0 and actionlint 1.7.12.
 The runtime uses Debian 13, FFmpeg/ffprobe and Python packages from that release,

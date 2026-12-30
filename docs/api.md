@@ -19,7 +19,7 @@ user. Without a selected user return users/roots/tools and empty personal arrays
 - Subscription: `{id,user_id,name,url,recipe_id,content:"videos"|"shorts"|"both",interval:"daily"|"weekly"|"monthly",mode:"review"|"automatic",initial:"future"|"all"|"since"|"select",since?:string,paused:boolean,next_check?:string,last_check?:string,error?:string}`.
 - MediaItem: `{id,url,title,uploader?,artist?,track?,duration?:number,thumbnail?:string,kind?:string,filesize?:number,existing?:boolean}`.
 - InboxItem: MediaItem plus `{subscription_id,user_id,status:"pending"|"dismissed"|"queued"|"skipped"}`.
-- Job: `{id,user_id,url,title?,recipe_id,state,progress:number,error?,created_at,updated_at,mode:"archive"|"browser",filename?,file_id?,bytes?:number}`. State queued/running/postprocessing/finalizing/completed/failed/cancelled/skipped.
+- Job: `{id,user_id,url,title?,recipe_id,state,progress:number,error?,error_code?,failure_stage?,created_at,updated_at,mode:"archive"|"browser",filename?,file_id?,bytes?:number}`. State queued/running/postprocessing/finalizing/completed/failed/cancelled/skipped.
 - File: `{id,source_id?,source_url?,recipe_id?,title,artist?,filename,path,root_id,size:number,status:"present"|"missing"|"unavailable",duration?:number,temporary:boolean,expires_at?:string}`.
 - Notification: `{id,user_id,level:"debug"|"info"|"warn"|"error",message,created_at,read:boolean,job_id?,subscription_id?}`.
 - ToolStatus: `{version:string,channel:"nightly"|"stable",updating:boolean,last_update?:string,error?:string}`.

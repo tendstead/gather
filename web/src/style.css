@@ -131,6 +131,21 @@ textarea {
   gap: 10px;
   font-weight: 400;
 }
+.download-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-self: end;
+}
+.download-options .check {
+  min-height: 44px;
+  gap: 6px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.download-options input {
+  flex: none;
+}
 .check input {
   width: 20px;
   height: 20px;
@@ -186,6 +201,8 @@ textarea {
   display: flex;
   gap: 12px;
   align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
 }
 .error-text {
   color: #be3e44;

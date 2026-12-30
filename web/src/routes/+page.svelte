@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { AppShell, type Destination } from '@tendstead/ui';
   import {
     Download,
@@ -24,6 +25,7 @@
   import '../style.css';
   import { api, attachment, APIError, requestID } from '../lib/api';
   import {
+    failureAdviceDE,
     restoreProfile,
     mergeSelection,
     visibleNotifications,
@@ -54,7 +56,7 @@
     newName = $state('');
   let url = $state(''),
     recipeId = $state(''),
-    mode = $state('archive'),
+    toDevice = $state(false),
     keep = $state(false),
     items = $state<Item[]>([]),
     selected = $state<Record<string, boolean>>({}),
@@ -90,6 +92,8 @@
     channelEdited = $state(false),
     levels = $state(['info', 'warn', 'error']);
   let requestGeneration = 0;
+  // Only deliver jobs submitted in this tab for the active profile.
+  const pendingDownloads = new SvelteSet<string>();
   const notifications = $derived(visibleNotifications(data.notifications, levels));
   const unread = $derived(notifications.filter((n) => !n.read).length);
   const files = $derived(
@@ -151,6 +155,18 @@
     const next = await api<Snapshot>('/state', requested);
     if (generation !== requestGeneration || requested !== profile) return;
     data = { ...emptySnapshot(), ...next };
+    for (const job of data.jobs) {
+      if (!pendingDownloads.has(job.id)) continue;
+      if (['failed', 'cancelled', 'skipped'].includes(job.state)) {
+        pendingDownloads.delete(job.id);
+      } else if (job.state === 'completed') {
+        pendingDownloads.delete(job.id);
+        const link = document.createElement('a');
+        link.href = attachment(`/jobs/${job.id}/file`, requested);
+        link.download = '';
+        link.click();
+      }
+    }
     levels = next.notification_levels ?? ['info', 'warn', 'error'];
     if (!channelEdited) channel = next.tools.channel;
     if (!data.recipes.some((r) => r.id === recipeId))
@@ -178,6 +194,7 @@
     notice = t('Saved.', 'Gespeichert.');
   }
   async function choose(id: string) {
+    pendingDownloads.clear();
     profile = id;
     data = {
       ...emptySnapshot(),
@@ -263,24 +280,43 @@
     conflicts = [];
     const chosen = items.filter((i) => selected[i.id]);
     const groups = Map.groupBy(chosen, (i) => overrides[i.id] || recipeId);
-    for (const [rid, list] of groups) {
+    await sendJobs(
+      Array.from(groups, ([id, list]) => ({ id, urls: list.map((i) => i.url) })),
+      {
+        ...(destination ? { destination } : {}),
+        ...(filename && chosen.length === 1 ? { filename } : {})
+      }
+    );
+  }
+  async function directDownload() {
+    items = [];
+    conflicts = [];
+    await sendJobs([{ id: recipeId, urls: [url] }], {});
+  }
+  async function sendJobs(
+    groups: { id: string; urls: string[] }[],
+    options: { destination?: string; filename?: string }
+  ) {
+    const owner = profile;
+    const mode = toDevice ? 'browser' : 'archive';
+    const retain = toDevice && keep;
+    for (const { id, urls } of groups) {
       const result = await api<{ jobs: { id: string }[]; conflicts?: typeof conflicts }>(
         '/jobs',
         profile,
         'POST',
         {
-          urls: list.map((i) => i.url),
-          recipe_id: rid,
+          urls,
+          recipe_id: id,
           mode,
-          keep,
-          ...(destination ? { destination } : {}),
-          ...(filename && chosen.length === 1 ? { filename } : {})
+          keep: retain,
+          ...options
         },
         requestID()
       );
+      if (profile !== owner) return;
       if (result.conflicts?.length) conflicts = result.conflicts;
-      if (mode === 'browser' && result.jobs.length === 1)
-        window.location.assign(attachment(`/jobs/${result.jobs[0].id}/file`, profile));
+      if (mode === 'browser' && result.jobs.length === 1) pendingDownloads.add(result.jobs[0].id);
     }
     await refresh();
     tab = 'jobs';
@@ -528,14 +564,14 @@
       <h2>{t('Gather something good', 'Etwas Gutes sammeln')}</h2>
       <p class="muted">
         {t(
-          'Paste a video, song or playlist link. Review the items before downloading.',
-          'Link zu Video, Musik oder Playlist einfügen. Prüfe die Einträge vor dem Herunterladen.'
+          'Download a single link directly or preview a playlist to choose items.',
+          'Lade einen einzelnen Titel direkt herunter oder wähle Titel in der Playlist-Vorschau aus.'
         )}
       </p>
       <form
         onsubmit={(e) => {
           e.preventDefault();
-          run(discover);
+          run(e.submitter?.getAttribute('value') === 'direct' ? directDownload : discover);
         }}
       >
         <label
@@ -551,31 +587,47 @@
             >{t('Recipe', 'Rezept')}<select bind:value={recipeId} required
               >{#each data.recipes as r}<option value={r.id}>{r.name}</option>{/each}</select
             ></label
-          ><label
-            >{t('Save to', 'Speichern in')}<select bind:value={mode}
-              ><option value="archive">{t('Server library', 'Server-Mediathek')}</option><option
-                value="browser">{t('Browser download', 'Browser-Download')}</option
-              ></select
-            ></label
           >
+          <div class="download-options">
+            <label class="check"
+              ><input type="checkbox" bind:checked={toDevice} />{t(
+                'Download to this device',
+                'Auf dieses Gerät herunterladen'
+              )}</label
+            >
+            {#if toDevice}<label class="check"
+                ><input type="checkbox" bind:checked={keep} />{t(
+                  'Also keep in library',
+                  'Auch in Mediathek behalten'
+                )}</label
+              >
+            {/if}
+          </div>
         </div>
-        {#if mode === 'browser'}<label class="check"
-            ><input type="checkbox" bind:checked={keep} />{t(
-              'Also keep in library',
-              'Auch in Mediathek behalten'
-            )}</label
-          >
+        {#if !toDevice}<p class="muted">
+            {t('Saves to the server library.', 'Wird in der Server-Mediathek gespeichert.')}
+          </p>
+        {:else}
           <p class="muted">
             {t(
               'Prepare on the server, then download to this device. Delivery may need a tap when ready. Temporary files expire after 72 hours.',
               'Auf dem Server vorbereiten, dann auf dieses Gerät herunterladen. Sobald bereit, ist eventuell ein Antippen erforderlich. Temporäre Dateien verfallen nach 72 Stunden.'
             )}
           </p>{/if}
-        <button class="primary" disabled={busy || discovering || !recipeId}
-          >{discovering
-            ? t('Discovering…', 'Wird ermittelt…')
-            : t('Preview items', 'Einträge ansehen')}</button
-        >
+        <div class="row wrap">
+          <button type="submit" disabled={busy || discovering || !recipeId}
+            >{discovering
+              ? t('Discovering…', 'Wird ermittelt…')
+              : t('Preview items', 'Einträge ansehen')}</button
+          >
+          <button
+            type="submit"
+            value="direct"
+            class="primary"
+            disabled={busy || discovering || !recipeId}
+            ><Download size={18} />{t('Direct download', 'Direkt herunterladen')}</button
+          >
+        </div>
       </form>
     </section>
     {#if items.length}<section class="card">
@@ -662,8 +714,8 @@
         </h2>
         <p>
           {t(
-            'Choose another destination above and submit again, or cancel. Existing files are preserved.',
-            'Wähle oben ein anderes Ziel und reiche erneut ein oder brich ab. Vorhandene Dateien bleiben erhalten.'
+            'Use Preview items to choose another destination, or cancel. Existing files are preserved.',
+            'Wähle in der Vorschau ein anderes Ziel oder brich ab. Vorhandene Dateien bleiben erhalten.'
           )}
         </p>
         {#each conflicts as conflict}<p>{conflict.path}: {conflict.reason}</p>{/each}<button
@@ -686,7 +738,12 @@
     </div>
     {#each data.jobs as job (job.id)}<article class="card">
         <div class="row">
-          <h2>{job.title || job.url}</h2>
+          <h2>
+            {job.title ||
+              (job.state === 'failed'
+                ? t('Failed download', 'Fehlgeschlagener Download')
+                : job.url)}
+          </h2>
           <span class="tag">{job.state}</span>
         </div>
         <progress max="100" value={job.progress} aria-label={t('Job progress', 'Fortschritt')}
@@ -696,7 +753,13 @@
             ? t('Browser download', 'Browser-Download')
             : t('Server library', 'Server-Mediathek')}
         </p>
-        {#if job.error}<p class="error-text">{job.error}</p>{/if}
+        {#if job.error}<p class="error-text">
+            {t(job.error, failureAdviceDE[job.error_code ?? ''] ?? job.error)}
+          </p>
+          {#if job.state === 'failed'}<p class="muted">
+              {t('Job ID', 'Auftrags-ID')}: <code>{job.id}</code>{#if job.failure_stage}
+                · {t('Stage', 'Phase')}: {job.failure_stage}{/if}
+            </p>{/if}{/if}
         <div class="row wrap">
           {#if ['queued', 'running', 'postprocessing', 'finalizing'].includes(job.state)}<button
               disabled={busy}

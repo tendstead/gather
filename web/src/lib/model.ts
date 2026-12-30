@@ -58,7 +58,25 @@ export interface Item {
   subscription_id?: string;
   status?: string;
 }
+export const failureAdviceDE: Record<string, string> = {
+  rate_limit: 'Die Quelle begrenzt die Anfragen. Warte vor dem nächsten Versuch.',
+  authentication:
+    'Die Quelle erfordert eine Anmeldung oder Bestätigung. Versuche einen öffentlich zugänglichen Link.',
+  format: 'Das gewünschte Format ist nicht verfügbar. Versuche ein anderes Rezept.',
+  unsupported: 'Dieser Link wird nicht unterstützt. Prüfe die URL und die Downloader-Version.',
+  unavailable:
+    'Das Medium ist nicht verfügbar. Prüfe, ob der ursprüngliche Link noch funktioniert.',
+  forbidden: 'Zugriff verweigert (HTTP 403). Prüfe den Zugriff und die Downloader-Version.',
+  network: 'Die Quelle ist nicht erreichbar. Prüfe die Netzwerkverbindung des Servers.',
+  storage: 'Der Speicherplatz reicht nicht aus. Gib vor dem nächsten Versuch Speicherplatz frei.',
+  processing: 'Die Verarbeitung ist fehlgeschlagen. Prüfe FFmpeg und das gewählte Rezept.',
+  execution:
+    'Das Medienwerkzeug konnte nicht ausgeführt werden. Prüfe die Serverinstallation und die Ausgabelimits.',
+  unknown: 'Das Medienwerkzeug ist fehlgeschlagen. Prüfe die Quelle und die Downloader-Version.'
+};
 export interface Job {
+  error_code?: string;
+  failure_stage?: string;
   id: string;
   url: string;
   title?: string;

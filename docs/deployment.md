@@ -113,3 +113,13 @@ Temporary cleanup uses registered lifecycle state, not source-file mtime. Allow
 space for active work and monitor pending cleanup; shared media and unknown files
 must not be swept by generic age-based temp cleanup. See [recovery](recovery.md)
 for a coordinated backup/restore procedure and isolated restore verification.
+
+### Diagnosing failed downloads
+
+Copy the job ID from Jobs and look for the matching `job_id` in the app logs.
+New worker failures include the stage, yt-dlp release version when recognized,
+a reason code and the subprocess exit code (-1 when unavailable). For example,
+`rate_limit` means wait before retrying, while `format` suggests changing the
+recipe. These are hints based on tool messages. An unknown reason means no
+known pattern matched. Gather checks only the last 16 KiB of stderr in memory
+and never logs the raw text. Earlier failures cannot be reclassified.

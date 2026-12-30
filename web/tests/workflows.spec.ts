@@ -200,3 +200,121 @@ test('playlist decisions, completion notifications and subscriptions remain pers
   await page.goto('/jobs');
   await expect(page.getByText('completed', { exact: true })).toHaveCount(2, { timeout: 60000 });
 });
+
+for (const mode of ['archive', 'browser']) {
+  for (const initial of ['Video', 'Music']) {
+    for (const final of ['Video', 'Music']) {
+      test(`single preview ${initial} to ${final} via ${mode}`, async ({ page }, info) => {
+        test.setTimeout(90000);
+        const identity = `single-${info.project.name}-${Date.now()}`;
+        const url = `https://www.youtube.com/watch?v=${identity}`;
+        await page.goto('/');
+        await createProfile(page, identity);
+        await page.getByRole('textbox', { name: 'Source URL', exact: true }).fill(url);
+        const recipe = page.getByRole('combobox', { name: 'Recipe', exact: true });
+        await recipe.selectOption({ label: initial });
+        const original = await recipe.inputValue();
+        await page
+          .getByRole('checkbox', { name: 'Download to this device' })
+          .setChecked(mode === 'browser');
+        await page.getByRole('button', { name: 'Preview items' }).click();
+        const item = page.getByRole('combobox', { name: `Recipe for Fixture ${identity}` });
+        await expect(item).toHaveValue(original);
+        if (initial !== final) await item.selectOption({ label: final });
+        const selected = await item.inputValue();
+        await expect(recipe).toHaveValue(original);
+        const response = page.waitForResponse('**/api/jobs');
+        const download = mode === 'browser' ? page.waitForEvent('download') : undefined;
+        await page.getByRole('button', { name: 'Download selected' }).click();
+        const submitted = await response;
+        expect(submitted.request().postDataJSON()).toEqual({
+          urls: [url],
+          recipe_id: selected,
+          mode,
+          keep: false
+        });
+        expect(submitted.ok()).toBeTruthy();
+        const { jobs } = await submitted.json();
+        expect(jobs).toHaveLength(1);
+        if (download) {
+          const file = await download;
+          expect(await file.failure()).toBeNull();
+          expect(file.suggestedFilename()).toMatch(final === 'Music' ? /\.mp3$/ : /\.mkv$/);
+        }
+        await expect(page.locator('article .tag')).toHaveText('completed', { timeout: 60000 });
+      });
+    }
+  }
+}
+
+for (const device of [false, true]) {
+  test(`direct download without preview, device=${device}`, async ({ page }, info) => {
+    test.setTimeout(90000);
+    const identity = `direct-${info.project.name}-${Date.now()}`;
+    const url = `https://www.youtube.com/watch?v=${identity}`;
+    await page.goto('/');
+    await createProfile(page, identity);
+    await page.getByRole('textbox', { name: 'Source URL' }).fill(url);
+    const recipe = page.getByRole('combobox', { name: 'Recipe', exact: true });
+    await recipe.selectOption({ label: 'Video' });
+    const id = await recipe.inputValue();
+    const target = page.getByRole('checkbox', { name: 'Download to this device' });
+    await expect(target).not.toBeChecked();
+    await target.check();
+    const retain = page.getByRole('checkbox', { name: 'Also keep in library' });
+    await retain.check();
+    const [left, right] = await Promise.all([target.boundingBox(), retain.boundingBox()]);
+    expect(right!.x).toBeGreaterThan(left!.x + left!.width);
+    expect(Math.abs(right!.y - left!.y)).toBeLessThan(2);
+    if (!device) await target.uncheck();
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST') requests.push(new URL(request.url()).pathname);
+    });
+    const response = page.waitForResponse('**/api/jobs');
+    const download = device ? page.waitForEvent('download') : undefined;
+    await page.getByRole('button', { name: 'Direct download' }).click();
+    const submitted = await response;
+    expect(requests).toEqual(['/api/jobs']);
+    expect(submitted.request().postDataJSON()).toEqual({
+      urls: [url],
+      recipe_id: id,
+      mode: device ? 'browser' : 'archive',
+      keep: device
+    });
+    expect(submitted.status()).toBe(202);
+    if (download) expect(await (await download).failure()).toBeNull();
+    await expect(page.locator('article .tag')).toHaveText('completed', { timeout: 60000 });
+  });
+}
+
+test('failed browser download stays in Jobs without requesting an attachment', async ({
+  page,
+  context
+}, info) => {
+  const identity = `fail-download-${info.project.name}-${Date.now()}`;
+  await page.goto('/');
+  await createProfile(page, identity);
+  await page
+    .getByRole('textbox', { name: 'Source URL' })
+    .fill(`https://www.youtube.com/watch?v=${identity}`);
+  await page.getByRole('checkbox', { name: 'Download to this device' }).check();
+  const files: string[] = [];
+  context.on('request', (request) => {
+    if (/^\/api\/jobs\/[^/]+\/file$/.test(new URL(request.url()).pathname))
+      files.push(request.url());
+  });
+  const tabs: Page[] = [];
+  context.on('page', (tab) => tabs.push(tab));
+  await page.getByRole('button', { name: 'Direct download' }).click();
+  await expect(page.locator('article .tag')).toHaveText('failed', { timeout: 20000 });
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
+  await expect(page.locator('article .error-text')).toContainText('Wait before retrying');
+  await expect(page.locator('article')).toContainText('Stage: download');
+  await expect(page.locator('article code')).toHaveText(/^[0-9a-f]{32}$/);
+  await expect(page.locator('body')).not.toContainText('fixture-secret');
+  await page.getByRole('button', { name: 'Switch to German' }).click();
+  await expect(page.locator('article .error-text')).toContainText('Warte vor dem nächsten Versuch');
+  expect(files).toHaveLength(0);
+  expect(tabs).toHaveLength(0);
+});
