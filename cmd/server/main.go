@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/tendstead/backend/metrics"
+
 	"context"
 	"embed"
 	"encoding/json"
@@ -122,6 +124,8 @@ func run() error {
 	}
 	handler := httpapi.New(svc, assets)
 	srv := &http.Server{Addr: net.JoinHostPort(env("BIND_ADDR", "127.0.0.1"), env("PORT", "8080")), Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, IdleTimeout: time.Minute, MaxHeaderBytes: 32 << 10}
+	stopMetrics := metrics.Attach(srv, os.Getenv("TENDSTEAD_METRICS_ADDR"))
+	defer stopMetrics()
 	errs := make(chan error, 1)
 	go func() { errs <- srv.ListenAndServe() }()
 	log.Print("Gather service started")
