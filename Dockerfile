@@ -1,5 +1,5 @@
-# Build compatible Go 1.26 source with the patched 1.26 toolchain.
-FROM golang:1.26.12 AS go-tools
+# Build compatible Go 1.26 source with the patched 1.27 toolchain.
+FROM golang:1.27.5 AS go-tools
 # Tests validate real local media with the same FFmpeg/ffprobe protocol as runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && \
     rm -rf /var/lib/apt/lists/*
@@ -14,7 +14,7 @@ COPY scripts/licenses.mjs /src/scripts/licenses.mjs
 COPY LICENSE NOTICE /src/
 RUN node /src/scripts/licenses.mjs && npm run build
 
-FROM golang:1.26.12 AS server
+FROM golang:1.27.5 AS server
 WORKDIR /src
 ENV GOTOOLCHAIN=local
 COPY go.mod go.sum ./
