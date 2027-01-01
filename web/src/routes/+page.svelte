@@ -466,12 +466,12 @@
   }
 </script>
 
-<svelte:head
-  ><title>{title} · Gather</title><meta
+<svelte:head>
+  <title>{title} · Gather</title><meta
     name="description"
     content="Gather — your personal media library"
-  /></svelte:head
->
+  />
+</svelte:head>
 <AppShell
   brand="Tendstead"
   appLabel="Gather"
@@ -499,29 +499,34 @@
       onclick={() => (chooser = true)}
       aria-label={t('Switch profile', 'Profil wechseln')}
       title={data.users.find((u) => u.id === profile)?.name ?? t('Choose profile', 'Profil wählen')}
-      ><Users size={20} /><span class="desktop-label"
-        >{data.users.find((u) => u.id === profile)?.name ?? t('Profile', 'Profil')}</span
-      ></button
     >
+      <Users size={20} /><span class="desktop-label">
+        {data.users.find((u) => u.id === profile)?.name ?? t('Profile', 'Profil')}
+      </span>
+    </button>
     <button
       class="icon"
       onclick={toggleTheme}
       aria-label={t('Toggle color theme', 'Farbschema wechseln')}
-      >{#if theme === 'dark'}<Sun size={20} />{:else}<Moon size={20} />{/if}</button
     >
+      {#if theme === 'dark'}<Sun size={20} />{:else}<Moon size={20} />{/if}
+    </button>
     <button
       class="icon"
       onclick={changeLanguage}
       aria-label={t('Switch to German', 'Zu Englisch wechseln')}
-      >{lang === 'en' ? 'DE' : 'EN'}</button
     >
+      {lang === 'en' ? 'DE' : 'EN'}
+    </button>
   {/snippet}
   {#if error}<div class="alert error" role="alert">
       <span>{error}</span><button
         class="icon"
         onclick={() => (error = '')}
-        aria-label={t('Dismiss error', 'Fehler schließen')}><X size={18} /></button
+        aria-label={t('Dismiss error', 'Fehler schließen')}
       >
+        <X size={18} />
+      </button>
     </div>{/if}
   {#if notice}<p class="alert" role="status">{notice}</p>{/if}
   {#if !initialized}<p role="status">{t('Connecting to Gather…', 'Verbindung zu Gather…')}</p>
@@ -536,9 +541,12 @@
         )}
       </p>
       <div class="stack">
-        {#each data.users as user}<button onclick={() => run(() => choose(user.id))} disabled={busy}
-            >{user.name}</button
-          >{/each}
+        {#each data.users as user}<button
+            onclick={() => run(() => choose(user.id))}
+            disabled={busy}
+          >
+            {user.name}
+          </button>{/each}
       </div>
       <form
         onsubmit={(e) => {
@@ -546,16 +554,16 @@
           run(createProfile);
         }}
       >
-        <label
-          >{t('New profile name', 'Neuer Profilname')}<input
+        <label>
+          {t('New profile name', 'Neuer Profilname')}<input
             bind:value={newName}
             required
             maxlength="80"
             autocomplete="name"
-          /></label
-        ><button class="primary" disabled={busy || !newName.trim()}
-          >{t('Create profile', 'Profil erstellen')}</button
-        >
+          />
+        </label><button class="primary" disabled={busy || !newName.trim()}>
+          {t('Create profile', 'Profil erstellen')}
+        </button>
       </form>
       {#if profile}<button onclick={() => (chooser = false)}>{t('Back', 'Zurück')}</button>{/if}
     </section>
@@ -574,33 +582,33 @@
           run(e.submitter?.getAttribute('value') === 'direct' ? directDownload : discover);
         }}
       >
-        <label
-          >{t('Source URL', 'Quell-URL')}<input
+        <label>
+          {t('Source URL', 'Quell-URL')}<input
             type="url"
             bind:value={url}
             required
             placeholder="https://…"
-          /></label
-        >
+          />
+        </label>
         <div class="grid">
-          <label
-            >{t('Recipe', 'Rezept')}<select bind:value={recipeId} required
-              >{#each data.recipes as r}<option value={r.id}>{r.name}</option>{/each}</select
-            ></label
-          >
+          <label>
+            {t('Recipe', 'Rezept')}<select bind:value={recipeId} required>
+              {#each data.recipes as r}<option value={r.id}>{r.name}</option>{/each}
+            </select>
+          </label>
           <div class="download-options">
-            <label class="check"
-              ><input type="checkbox" bind:checked={toDevice} />{t(
+            <label class="check">
+              <input type="checkbox" bind:checked={toDevice} />{t(
                 'Download to this device',
                 'Auf dieses Gerät herunterladen'
-              )}</label
-            >
-            {#if toDevice}<label class="check"
-                ><input type="checkbox" bind:checked={keep} />{t(
+              )}
+            </label>
+            {#if toDevice}<label class="check">
+                <input type="checkbox" bind:checked={keep} />{t(
                   'Also keep in library',
                   'Auch in Mediathek behalten'
-                )}</label
-              >
+                )}
+              </label>
             {/if}
           </div>
         </div>
@@ -615,53 +623,58 @@
             )}
           </p>{/if}
         <div class="row wrap">
-          <button type="submit" disabled={busy || discovering || !recipeId}
-            >{discovering
+          <button type="submit" disabled={busy || discovering || !recipeId}>
+            {discovering
               ? t('Discovering…', 'Wird ermittelt…')
-              : t('Preview items', 'Einträge ansehen')}</button
-          >
+              : t('Preview items', 'Einträge ansehen')}
+          </button>
           <button
             type="submit"
             value="direct"
             class="primary"
             disabled={busy || discovering || !recipeId}
-            ><Download size={18} />{t('Direct download', 'Direkt herunterladen')}</button
           >
+            <Download size={18} />{t('Direct download', 'Direkt herunterladen')}
+          </button>
         </div>
       </form>
     </section>
     {#if items.length}<section class="card">
         <div class="row">
           <h2>{playlist ? t('Playlist review', 'Playlist prüfen') : t('Review', 'Prüfen')}</h2>
-          <span
-            >{count} / {items.length}
+          <span>
+            {count} / {items.length}
             {t('selected', 'ausgewählt')}{discovering
               ? ` · ${t('still loading', 'wird geladen')}`
-              : ''}</span
-          >
+              : ''}
+          </span>
         </div>
         <div class="row">
           <button
             onclick={() => {
               selectNew = true;
               selected = Object.fromEntries(items.map((i) => [i.id, true]));
-            }}>{t('Select all', 'Alle auswählen')}</button
-          ><button
+            }}
+          >
+            {t('Select all', 'Alle auswählen')}
+          </button><button
             onclick={() => {
               selectNew = false;
               selected = Object.fromEntries(items.map((i) => [i.id, false]));
-            }}>{t('Select none', 'Keine auswählen')}</button
+            }}
           >
+            {t('Select none', 'Keine auswählen')}
+          </button>
         </div>
         <ul class="media-list">
           {#each items as item (item.id)}<li>
-              <label class="check item-check"
-                ><input
+              <label class="check item-check">
+                <input
                   type="checkbox"
                   checked={!!selected[item.id]}
                   onchange={(e) => (selected = { ...selected, [item.id]: e.currentTarget.checked })}
-                /><span class="sr-only">{item.title}</span></label
-              >
+                /><span class="sr-only">{item.title}</span>
+              </label>
               <div class="thumbnail">
                 {#if item.thumbnail}<img
                     src={`/api/thumbnails?url=${encodeURIComponent(item.thumbnail)}`}
@@ -678,35 +691,40 @@
                     ? ` · ${t('Known output', 'Bekannte Ausgabe')}`
                     : ''}
                 </p>
-                <label
-                  ><span class="sr-only">{t('Recipe for', 'Rezept für')} {item.title}</span><select
+                <label>
+                  <span class="sr-only">{t('Recipe for', 'Rezept für')} {item.title}</span><select
                     value={overrides[item.id] || recipeId}
                     onchange={(e) =>
                       (overrides = { ...overrides, [item.id]: e.currentTarget.value })}
-                    >{#each data.recipes as r}<option value={r.id}>{r.name}</option>{/each}</select
-                  ></label
-                >
+                  >
+                    {#each data.recipes as r}<option value={r.id}>{r.name}</option>{/each}
+                  </select>
+                </label>
               </div>
             </li>{/each}
         </ul>
         <details>
-          <summary
-            >{t('Destination and filename overrides', 'Ziel und Dateinamen überschreiben')}</summary
-          ><label
-            >{t('Destination (named root/subfolder)', 'Ziel (Wurzelname/Unterordner)')}<input
+          <summary>
+            {t('Destination and filename overrides', 'Ziel und Dateinamen überschreiben')}
+          </summary><label>
+            {t('Destination (named root/subfolder)', 'Ziel (Wurzelname/Unterordner)')}<input
               bind:value={destination}
               placeholder={data.roots[0]?.id ?? 'media'}
-            /></label
-          ><label
-            >{t('Filename (one selected item)', 'Dateiname (ein ausgewählter Eintrag)')}<input
+            />
+          </label><label>
+            {t('Filename (one selected item)', 'Dateiname (ein ausgewählter Eintrag)')}<input
               bind:value={filename}
               disabled={count !== 1}
-            /></label
-          >
+            />
+          </label>
         </details>
-        <button class="primary" disabled={busy || !count || discovering} onclick={() => run(submit)}
-          ><Download size={18} />{t('Download selected', 'Auswahl herunterladen')}</button
+        <button
+          class="primary"
+          disabled={busy || !count || discovering}
+          onclick={() => run(submit)}
         >
+          <Download size={18} />{t('Download selected', 'Auswahl herunterladen')}
+        </button>
       </section>{/if}
     {#if conflicts.length}<section class="card alert error">
         <h2>
@@ -719,8 +737,10 @@
           )}
         </p>
         {#each conflicts as conflict}<p>{conflict.path}: {conflict.reason}</p>{/each}<button
-          onclick={() => (conflicts = [])}>{t('Cancel', 'Abbrechen')}</button
+          onclick={() => (conflicts = [])}
         >
+          {t('Cancel', 'Abbrechen')}
+        </button>
       </section>{/if}
   {:else if tab === 'jobs'}
     <div class="row">
@@ -733,8 +753,10 @@
       <button
         class="icon"
         aria-label={t('Refresh jobs', 'Aufträge aktualisieren')}
-        onclick={() => run(refresh)}><RefreshCw size={18} /></button
+        onclick={() => run(refresh)}
       >
+        <RefreshCw size={18} />
+      </button>
     </div>
     {#each data.jobs as job (job.id)}<article class="card">
         <div class="row">
@@ -764,16 +786,20 @@
           {#if ['queued', 'running', 'postprocessing', 'finalizing'].includes(job.state)}<button
               disabled={busy}
               onclick={() => run(() => mutation(`/jobs/${job.id}/cancel`))}
-              >{t('Cancel', 'Abbrechen')}</button
-            >{/if}{#if ['failed', 'cancelled'].includes(job.state)}<button
+            >
+              {t('Cancel', 'Abbrechen')}
+            </button>{/if}{#if ['failed', 'cancelled'].includes(job.state)}<button
               disabled={busy}
               onclick={() => run(() => mutation(`/jobs/${job.id}/retry`))}
-              >{t('Retry', 'Wiederholen')}</button
-            >{/if}{#if job.state === 'completed'}<a
+            >
+              {t('Retry', 'Wiederholen')}
+            </button>{/if}{#if job.state === 'completed'}<a
               class="button"
               href={attachment(`/jobs/${job.id}/file`, profile)}
-              download><Download size={18} />{t('Download file', 'Datei herunterladen')}</a
-            >{/if}
+              download
+            >
+              <Download size={18} />{t('Download file', 'Datei herunterladen')}
+            </a>{/if}
         </div>
       </article>{:else}<p class="empty">
         {t(
@@ -784,21 +810,21 @@
   {:else if tab === 'library'}
     <section class="card">
       <div class="row wrap">
-        <label class="grow"
-          >{t('Search shared library', 'Gemeinsame Mediathek durchsuchen')}<input
+        <label class="grow">
+          {t('Search shared library', 'Gemeinsame Mediathek durchsuchen')}<input
             type="search"
             bind:value={query}
-          /></label
-        ><button disabled={busy} onclick={() => run(() => mutation('/library/scan'))}
-          ><RefreshCw size={18} />{t('Check presence', 'Dateien prüfen')}</button
-        >
+          />
+        </label><button disabled={busy} onclick={() => run(() => mutation('/library/scan'))}>
+          <RefreshCw size={18} />{t('Check presence', 'Dateien prüfen')}
+        </button>
       </div>
-      <label class="check"
-        ><input type="checkbox" bind:checked={onlyMissing} />{t(
+      <label class="check">
+        <input type="checkbox" bind:checked={onlyMissing} />{t(
           'Missing or unavailable only',
           'Nur fehlende oder nicht verfügbare Dateien'
-        )}</label
-      >
+        )}
+      </label>
       <p class="muted">
         {t(
           'Missing files stay in history. Redownload is always explicit.',
@@ -823,16 +849,18 @@
               class="button"
               download
               href={attachment(`/files/${file.id}/download`, profile)}
-              ><Download size={18} />{t('Download', 'Herunterladen')}</a
-            ><button onclick={() => editFile(file)}
-              >{t('Edit metadata / rename', 'Metadaten / Dateiname bearbeiten')}</button
-            >{:else}<button
+            >
+              <Download size={18} />{t('Download', 'Herunterladen')}
+            </a><button onclick={() => editFile(file)}>
+              {t('Edit metadata / rename', 'Metadaten / Dateiname bearbeiten')}
+            </button>{:else}<button
               disabled={busy}
               onclick={() => run(() => mutation(`/files/${file.id}/search`))}
-              ><Search size={18} />{t('Search for moved file', 'Verschobene Datei suchen')}</button
-            >{/if}<button disabled={busy} onclick={() => run(() => redownload(file))}
-            >{t('Redownload…', 'Erneut herunterladen…')}</button
-          >
+            >
+              <Search size={18} />{t('Search for moved file', 'Verschobene Datei suchen')}
+            </button>{/if}<button disabled={busy} onclick={() => run(() => redownload(file))}>
+            {t('Redownload…', 'Erneut herunterladen…')}
+          </button>
         </div>
       </article>{:else}<p class="empty">
         {t('No matching files.', 'Keine passenden Dateien.')}
@@ -843,8 +871,10 @@
           <button
             class="icon"
             onclick={() => (editingFile = null)}
-            aria-label={t('Close editor', 'Editor schließen')}><X size={20} /></button
+            aria-label={t('Close editor', 'Editor schließen')}
           >
+            <X size={20} />
+          </button>
         </div>
         <p class="muted">
           {t(
@@ -852,17 +882,17 @@
             'Metadaten können bei MP3-Dateien geändert werden. Vor dem Anwenden Vorschau prüfen.'
           )}
         </p>
-        <label
-          >{t('Artist', 'Interpret')}<input
+        <label>
+          {t('Artist', 'Interpret')}<input
             bind:value={fileArtist}
             oninput={() => (metadataPreview = null)}
-          /></label
-        ><label
-          >{t('Title', 'Titel')}<input
+          />
+        </label><label>
+          {t('Title', 'Titel')}<input
             bind:value={fileTitle}
             oninput={() => (metadataPreview = null)}
-          /></label
-        ><button
+          />
+        </label><button
           disabled={busy}
           onclick={() =>
             run(async () => {
@@ -872,8 +902,10 @@
                 'POST',
                 { artist: fileArtist, title: fileTitle }
               );
-            })}>{t('Preview metadata', 'Metadaten-Vorschau')}</button
-        >{#if metadataPreview}<pre>{JSON.stringify(metadataPreview, null, 2)}</pre>
+            })}
+        >
+          {t('Preview metadata', 'Metadaten-Vorschau')}
+        </button>{#if metadataPreview}<pre>{JSON.stringify(metadataPreview, null, 2)}</pre>
           <button
             disabled={busy}
             onclick={() =>
@@ -883,21 +915,25 @@
                   title: fileTitle
                 });
                 editingFile = null;
-              })}>{t('Apply metadata', 'Metadaten anwenden')}</button
-          >{/if}
+              })}
+          >
+            {t('Apply metadata', 'Metadaten anwenden')}
+          </button>{/if}
         <hr />
-        <label
-          >{t('Filename in same directory', 'Dateiname im selben Ordner')}<input
+        <label>
+          {t('Filename in same directory', 'Dateiname im selben Ordner')}<input
             bind:value={fileName}
-          /></label
-        ><button
+          />
+        </label><button
           disabled={busy}
           onclick={() =>
             run(async () => {
               await mutation(`/files/${editingFile!.id}/rename`, { filename: fileName });
               editingFile = null;
-            })}>{t('Rename file', 'Datei umbenennen')}</button
+            })}
         >
+          {t('Rename file', 'Datei umbenennen')}
+        </button>
       </section>{/if}
   {:else if tab === 'recipes'}
     <div class="row">
@@ -907,8 +943,9 @@
           'Persönliche Einstellungen für wiederholbare Downloads. Video behält die native Höchstqualität.'
         )}
       </p>
-      <button class="primary" onclick={() => editRecipe()}>{t('New recipe', 'Neues Rezept')}</button
-      >
+      <button class="primary" onclick={() => editRecipe()}>
+        {t('New recipe', 'Neues Rezept')}
+      </button>
     </div>
     {#each data.recipes as r}<article class="card">
         <div class="row">
@@ -926,10 +963,11 @@
             disabled={busy}
             onclick={() =>
               run(() => mutation(`/users/${profile}`, { default_recipe_id: r.id }, 'PUT'))}
-            >{data.users.find((u) => u.id === profile)?.default_recipe_id === r.id
+          >
+            {data.users.find((u) => u.id === profile)?.default_recipe_id === r.id
               ? t('Default recipe', 'Standardrezept')
-              : t('Make default', 'Als Standard festlegen')}</button
-          ><button
+              : t('Make default', 'Als Standard festlegen')}
+          </button><button
             disabled={busy}
             onclick={() =>
               run(async () => {
@@ -942,15 +980,19 @@
                   )),
                   recipe: r.id
                 };
-              })}>{t('Redownload outputs…', 'Ausgaben neu laden…')}</button
-          ><button
+              })}
+          >
+            {t('Redownload outputs…', 'Ausgaben neu laden…')}
+          </button><button
             disabled={busy}
             onclick={() =>
               run(async () => {
                 if (confirm(t('Archive this recipe?', 'Dieses Rezept archivieren?')))
                   await mutation(`/recipes/${r.id}`, undefined, 'DELETE');
-              })}>{t('Archive', 'Archivieren')}</button
+              })}
           >
+            {t('Archive', 'Archivieren')}
+          </button>
         </div>
       </article>{/each}
     {#if editingRecipe}<section class="card editor">
@@ -959,8 +1001,10 @@
           <button
             class="icon"
             onclick={() => (editingRecipe = null)}
-            aria-label={t('Close editor', 'Editor schließen')}><X size={20} /></button
+            aria-label={t('Close editor', 'Editor schließen')}
           >
+            <X size={20} />
+          </button>
         </div>
         <form
           onsubmit={(e) => {
@@ -970,36 +1014,36 @@
         >
           <label>{t('Name', 'Name')}<input bind:value={editingRecipe.name} required /></label>
           <div class="grid">
-            <label
-              >{t('Media type', 'Medientyp')}<select bind:value={editingRecipe.mode}
-                ><option value="audio">Music · MP3</option><option value="video"
-                  >{t('Video · native maximum', 'Video · native Höchstqualität')}</option
-                ></select
-              ></label
-            ><label
-              >{t('Destination (named root/subfolder)', 'Ziel (Wurzelname/Unterordner)')}<input
+            <label>
+              {t('Media type', 'Medientyp')}<select bind:value={editingRecipe.mode}>
+                <option value="audio">Music · MP3</option><option value="video">
+                  {t('Video · native maximum', 'Video · native Höchstqualität')}
+                </option>
+              </select>
+            </label><label>
+              {t('Destination (named root/subfolder)', 'Ziel (Wurzelname/Unterordner)')}<input
                 bind:value={editingRecipe.destination}
                 required
                 list="roots"
-              /></label
-            >
+              />
+            </label>
           </div>
-          <datalist id="roots"
-            >{#each data.roots as root}<option value={root.id}>{root.name}</option>{/each}</datalist
-          >
-          {#if editingRecipe.mode === 'audio'}<label
-              >{t('MP3 quality (0 best, 9 smallest)', 'MP3-Qualität (0 beste, 9 kleinste)')}<input
+          <datalist id="roots">
+            {#each data.roots as root}<option value={root.id}>{root.name}</option>{/each}
+          </datalist>
+          {#if editingRecipe.mode === 'audio'}<label>
+              {t('MP3 quality (0 best, 9 smallest)', 'MP3-Qualität (0 beste, 9 kleinste)')}<input
                 type="number"
                 min="0"
                 max="9"
                 bind:value={editingRecipe.audio_quality}
-              /></label
-            >{/if}<label
-            >{t('Filename template', 'Dateinamen-Vorlage')}<input
+              />
+            </label>{/if}<label>
+            {t('Filename template', 'Dateinamen-Vorlage')}<input
               bind:value={editingRecipe.filename_template}
               required
-            /></label
-          >
+            />
+          </label>
           <p class="muted">
             {t(
               'Template fields: %(artist)s, %(title)s, %(uploader)s, %(id)s, %(upload_date)s, %(ext)s. Paths stay inside the configured root.',
@@ -1007,50 +1051,54 @@
             )}
           </p>
           <div class="grid">
-            <label
-              >{t('Artist template', 'Interpreten-Vorlage')}<input
+            <label>
+              {t('Artist template', 'Interpreten-Vorlage')}<input
                 bind:value={editingRecipe.artist_template}
-              /></label
-            ><label
-              >{t('Title template', 'Titel-Vorlage')}<input
+              />
+            </label><label>
+              {t('Title template', 'Titel-Vorlage')}<input
                 bind:value={editingRecipe.title_template}
-              /></label
-            >
+              />
+            </label>
           </div>
-          <label class="check"
-            ><input type="checkbox" bind:checked={editingRecipe.embed_thumbnail} />{t(
+          <label class="check">
+            <input type="checkbox" bind:checked={editingRecipe.embed_thumbnail} />{t(
               'Embed cover image',
               'Cover einbetten'
-            )}</label
-          ><label class="check"
-            ><input type="checkbox" bind:checked={editingRecipe.embed_metadata} />{t(
+            )}
+          </label><label class="check">
+            <input type="checkbox" bind:checked={editingRecipe.embed_metadata} />{t(
               'Embed metadata',
               'Metadaten einbetten'
-            )}</label
-          >
+            )}
+          </label>
           <fieldset>
-            <legend>{t('Ordered title cleanup', 'Geordnete Titelbereinigung')}</legend
-            >{#each ['promotional_suffix', 'matching_artist_prefix', 'whitespace'] as rule}<label
+            <legend>
+              {t('Ordered title cleanup', 'Geordnete Titelbereinigung')}
+            </legend>{#each ['promotional_suffix', 'matching_artist_prefix', 'whitespace'] as rule}<label
                 class="check"
-                ><input
+              >
+                <input
                   type="checkbox"
                   checked={editingRecipe.cleanup_rules.includes(rule)}
                   onchange={(e) => {
                     setCleanupRule(rule, e.currentTarget.checked);
                     recipePreview = null;
                   }}
-                />{cleanupLabel(rule)}</label
-              >{/each}
+                />{cleanupLabel(rule)}
+              </label>{/each}
             <p class="muted">{editingRecipe.cleanup_rules.map(cleanupLabel).join(' → ')}</p>
           </fieldset>
           <div class="grid">
-            <label
-              >{t('Preview artist', 'Vorschau-Interpret')}<input bind:value={sampleArtist} /></label
-            ><label>{t('Preview title', 'Vorschau-Titel')}<input bind:value={sampleTitle} /></label>
+            <label>
+              {t('Preview artist', 'Vorschau-Interpret')}<input bind:value={sampleArtist} />
+            </label><label>
+              {t('Preview title', 'Vorschau-Titel')}<input bind:value={sampleTitle} />
+            </label>
           </div>
-          <button type="button" disabled={busy} onclick={() => run(previewRecipe)}
-            >{t('Preview cleanup and path', 'Bereinigung und Pfad ansehen')}</button
-          >{#if recipePreview}<section
+          <button type="button" disabled={busy} onclick={() => run(previewRecipe)}>
+            {t('Preview cleanup and path', 'Bereinigung und Pfad ansehen')}
+          </button>{#if recipePreview}<section
               class="recipe-preview"
               aria-label={t('Recipe preview', 'Rezeptvorschau')}
             >
@@ -1073,8 +1121,8 @@
               {#each recipePreview.suggestions as suggestion (suggestion.rule)}<div
                   class="cleanup-suggestion"
                 >
-                  <label class="check"
-                    ><input
+                  <label class="check">
+                    <input
                       type="checkbox"
                       disabled={busy}
                       checked={editingRecipe.cleanup_rules.includes(suggestion.rule)}
@@ -1082,10 +1130,8 @@
                         setCleanupRule(suggestion.rule, event.currentTarget.checked);
                         run(previewRecipe);
                       }}
-                    />{t('Apply suggestion', 'Vorschlag anwenden')}: {cleanupLabel(
-                      suggestion.rule
-                    )}</label
-                  >
+                    />{t('Apply suggestion', 'Vorschlag anwenden')}: {cleanupLabel(suggestion.rule)}
+                  </label>
                   <p><span class="muted">{t('Before', 'Vorher')}: </span>{suggestion.before}</p>
                   <p><span class="muted">{t('After', 'Nachher')}: </span>{suggestion.after}</p>
                 </div>{:else}<p class="muted">
@@ -1094,9 +1140,9 @@
                     'Keine Bereinigungsvorschläge für dieses Beispiel.'
                   )}
                 </p>{/each}
-            </section>{/if}<button class="primary" disabled={busy}
-            >{t('Save recipe', 'Rezept speichern')}</button
-          >
+            </section>{/if}<button class="primary" disabled={busy}>
+            {t('Save recipe', 'Rezept speichern')}
+          </button>
         </form>
       </section>{/if}
     {#if estimate}<section class="card alert">
@@ -1126,8 +1172,10 @@
             run(async () => {
               await mutation(`/recipes/${estimate!.recipe}/redownload`, { confirmed: true });
               estimate = null;
-            })}>{t('Confirm and redownload', 'Bestätigen und neu herunterladen')}</button
-        ><button onclick={() => (estimate = null)}>{t('Cancel', 'Abbrechen')}</button>
+            })}
+        >
+          {t('Confirm and redownload', 'Bestätigen und neu herunterladen')}
+        </button><button onclick={() => (estimate = null)}>{t('Cancel', 'Abbrechen')}</button>
       </section>{/if}
   {:else if tab === 'subscriptions'}
     <div class="row">
@@ -1140,19 +1188,20 @@
       <button
         class="primary"
         onclick={() => (editingSubscription = { ...blankSubscription(), recipe_id: recipeId })}
-        >{t('New subscription', 'Neues Abonnement')}</button
       >
+        {t('New subscription', 'Neues Abonnement')}
+      </button>
     </div>
     {#each data.subscriptions as s}<article class="card">
         <div class="row">
           <h2>{s.name}</h2>
-          <span class="tag"
-            >{s.paused
+          <span class="tag">
+            {s.paused
               ? t('Paused', 'Pausiert')
               : s.mode === 'review'
                 ? t('Review first', 'Zuerst prüfen')
-                : t('Automatic', 'Automatisch')}</span
-          >
+                : t('Automatic', 'Automatisch')}
+          </span>
         </div>
         <p class="path muted">{s.url}</p>
         <p>{s.interval} · {s.content}</p>
@@ -1160,18 +1209,20 @@
             {t('Next check', 'Nächste Prüfung')}: {new Date(s.next_check).toLocaleString(lang)}
           </p>{/if}{#if s.error}<p class="error-text">{s.error}</p>{/if}
         <div class="row wrap">
-          <button onclick={() => (editingSubscription = structuredClone($state.snapshot(s)))}
-            >{t('Edit', 'Bearbeiten')}</button
-          ><button
+          <button onclick={() => (editingSubscription = structuredClone($state.snapshot(s)))}>
+            {t('Edit', 'Bearbeiten')}
+          </button><button
             disabled={busy}
             onclick={() =>
               run(() => mutation(`/subscriptions/${s.id}`, { ...s, paused: !s.paused }, 'PUT'))}
-            >{s.paused ? t('Resume', 'Fortsetzen') : t('Pause', 'Pausieren')}</button
-          ><button
+          >
+            {s.paused ? t('Resume', 'Fortsetzen') : t('Pause', 'Pausieren')}
+          </button><button
             disabled={busy || s.paused}
             onclick={() => run(() => mutation(`/subscriptions/${s.id}/check`))}
-            >{t('Check now', 'Jetzt prüfen')}</button
-          ><button
+          >
+            {t('Check now', 'Jetzt prüfen')}
+          </button><button
             disabled={busy}
             onclick={() =>
               run(async () => {
@@ -1184,8 +1235,10 @@
                   )
                 )
                   await mutation(`/subscriptions/${s.id}`, undefined, 'DELETE');
-              })}>{t('Remove', 'Entfernen')}</button
+              })}
           >
+            {t('Remove', 'Entfernen')}
+          </button>
         </div>
       </article>{:else}<p class="empty">
         {t('No subscriptions yet.', 'Noch keine Abonnements.')}
@@ -1196,8 +1249,10 @@
           <button
             class="icon"
             onclick={() => (editingSubscription = null)}
-            aria-label={t('Close editor', 'Editor schließen')}><X size={20} /></button
+            aria-label={t('Close editor', 'Editor schließen')}
           >
+            <X size={20} />
+          </button>
         </div>
         <form
           onsubmit={(e) => {
@@ -1205,18 +1260,19 @@
             run(saveSubscription);
           }}
         >
-          <label>{t('Name', 'Name')}<input required bind:value={editingSubscription.name} /></label
-          ><label
-            >{t('Source URL', 'Quell-URL')}<input
+          <label>
+            {t('Name', 'Name')}<input required bind:value={editingSubscription.name} />
+          </label><label>
+            {t('Source URL', 'Quell-URL')}<input
               type="url"
               required
               bind:value={editingSubscription.url}
-            /></label
-          ><label
-            >{t('Recipe', 'Rezept')}<select bind:value={editingSubscription.recipe_id} required
-              >{#each data.recipes as r}<option value={r.id}>{r.name}</option>{/each}</select
-            ></label
-          >
+            />
+          </label><label>
+            {t('Recipe', 'Rezept')}<select bind:value={editingSubscription.recipe_id} required>
+              {#each data.recipes as r}<option value={r.id}>{r.name}</option>{/each}
+            </select>
+          </label>
           <p class="muted">
             {t(
               'YouTube channel or ARD Mediathek season URL. ARD seasons contain videos only.',
@@ -1224,55 +1280,62 @@
             )}
           </p>
           <div class="grid">
-            <label
-              >{t('Content', 'Inhalt')}{#if isARDSubscription(editingSubscription.url)}<span
-                  >{t('Videos (season)', 'Videos (Staffel)')}</span
-                >{:else}<select bind:value={editingSubscription.content}
-                  ><option value="both">{t('Videos and Shorts', 'Videos und Shorts')}</option
-                  ><option value="videos">Videos</option><option value="shorts">Shorts</option
-                  ></select
-                >{/if}
-            </label><label
-              >{t('Schedule', 'Zeitplan')}<select bind:value={editingSubscription.interval}
-                ><option value="daily">{t('Daily', 'Täglich')}</option><option value="weekly"
-                  >{t('Weekly', 'Wöchentlich')}</option
-                ><option value="monthly">{t('Monthly', 'Monatlich')}</option></select
-              ></label
-            >
+            <label>
+              {t('Content', 'Inhalt')}{#if isARDSubscription(editingSubscription.url)}<span>
+                  {t('Videos (season)', 'Videos (Staffel)')}
+                </span>{:else}<select bind:value={editingSubscription.content}>
+                  <option value="both">{t('Videos and Shorts', 'Videos und Shorts')}</option><option
+                    value="videos"
+                  >
+                    Videos
+                  </option><option value="shorts">Shorts</option>
+                </select>{/if}
+            </label><label>
+              {t('Schedule', 'Zeitplan')}<select bind:value={editingSubscription.interval}>
+                <option value="daily">{t('Daily', 'Täglich')}</option><option value="weekly">
+                  {t('Weekly', 'Wöchentlich')}
+                </option><option value="monthly">{t('Monthly', 'Monatlich')}</option>
+              </select>
+            </label>
           </div>
-          <label
-            >{t('New items', 'Neue Einträge')}<select bind:value={editingSubscription.mode}
-              ><option value="review">{t('Review in inbox', 'Im Posteingang prüfen')}</option
-              ><option value="automatic"
-                >{t('Download automatically', 'Automatisch herunterladen')}</option
-              ></select
-            ></label
-          ><label
-            >{t('Initial existing items', 'Bereits vorhandene Einträge')}<select
+          <label>
+            {t('New items', 'Neue Einträge')}<select bind:value={editingSubscription.mode}>
+              <option value="review">{t('Review in inbox', 'Im Posteingang prüfen')}</option><option
+                value="automatic"
+              >
+                {t('Download automatically', 'Automatisch herunterladen')}
+              </option>
+            </select>
+          </label><label>
+            {t('Initial existing items', 'Bereits vorhandene Einträge')}<select
               bind:value={editingSubscription.initial}
-              ><option value="future">{t('Future only', 'Nur zukünftige')}</option><option
-                value="all">{t('All existing', 'Alle vorhandenen')}</option
-              ><option value="since">{t('Since a date', 'Ab einem Datum')}</option><option
+            >
+              <option value="future">{t('Future only', 'Nur zukünftige')}</option><option
+                value="all"
+              >
+                {t('All existing', 'Alle vorhandenen')}
+              </option><option value="since">{t('Since a date', 'Ab einem Datum')}</option><option
                 value="select"
-                >{t('Select existing in inbox', 'Vorhandene im Posteingang auswählen')}</option
-              ></select
-            ></label
-          >{#if editingSubscription.initial === 'since'}<label
-              >{t('Since', 'Seit')}<input
+              >
+                {t('Select existing in inbox', 'Vorhandene im Posteingang auswählen')}
+              </option>
+            </select>
+          </label>{#if editingSubscription.initial === 'since'}<label>
+              {t('Since', 'Seit')}<input
                 type="date"
                 required
                 bind:value={editingSubscription.since}
-              /></label
-            >{/if}
+              />
+            </label>{/if}
           <p class="muted">
             {t(
               'Future-only starts after a successful baseline scan. Changing mode does not download pending inbox items.',
               'Nur zukünftige beginnt nach erfolgreicher Basisprüfung. Ein Moduswechsel lädt keine wartenden Posteingangseinträge herunter.'
             )}
           </p>
-          <button class="primary" disabled={busy}
-            >{t('Save subscription', 'Abonnement speichern')}</button
-          >
+          <button class="primary" disabled={busy}>
+            {t('Save subscription', 'Abonnement speichern')}
+          </button>
         </form>
       </section>{/if}
   {:else if tab === 'inbox'}
@@ -1301,10 +1364,14 @@
             class="primary"
             disabled={busy}
             onclick={() => run(() => mutation(`/inbox/${item.id}/download`))}
-            ><Download size={18} />{t('Download', 'Herunterladen')}</button
-          ><button disabled={busy} onclick={() => run(() => mutation(`/inbox/${item.id}/dismiss`))}
-            >{t('Dismiss', 'Verwerfen')}</button
           >
+            <Download size={18} />{t('Download', 'Herunterladen')}
+          </button><button
+            disabled={busy}
+            onclick={() => run(() => mutation(`/inbox/${item.id}/dismiss`))}
+          >
+            {t('Dismiss', 'Verwerfen')}
+          </button>
         </div>
       </article>{:else}<p class="empty">
         {t('Your inbox is clear.', 'Dein Posteingang ist leer.')}
@@ -1316,18 +1383,20 @@
         <button
           disabled={busy}
           onclick={() => run(() => mutation('/notifications/read', { all: true }))}
-          ><Check size={18} />{t('Mark all read', 'Alle als gelesen markieren')}</button
         >
+          <Check size={18} />{t('Mark all read', 'Alle als gelesen markieren')}
+        </button>
       </div>
       <fieldset class="inline">
-        <legend>{t('Visible levels', 'Sichtbare Stufen')}</legend
-        >{#each ['debug', 'info', 'warn', 'error'] as level}<label class="check"
-            ><input
+        <legend>
+          {t('Visible levels', 'Sichtbare Stufen')}
+        </legend>{#each ['debug', 'info', 'warn', 'error'] as level}<label class="check">
+            <input
               type="checkbox"
               checked={levels.includes(level)}
               onchange={(e) => run(() => setLevels(level, e.currentTarget.checked))}
-            />{level}</label
-          >{/each}
+            />{level}
+          </label>{/each}
       </fieldset>
       <p class="muted">
         {t(
@@ -1338,16 +1407,17 @@
     </section>
     {#each notifications as n (n.id)}<article class:unread={!n.read} class="card">
         <div class="row">
-          <span class="tag">{n.level}</span><time class="muted"
-            >{new Date(n.created_at).toLocaleString(lang)}</time
-          >
+          <span class="tag">{n.level}</span><time class="muted">
+            {new Date(n.created_at).toLocaleString(lang)}
+          </time>
         </div>
         <p>{n.message}</p>
         {#if !n.read}<button
             disabled={busy}
             onclick={() => run(() => mutation('/notifications/read', { ids: [n.id] }))}
-            >{t('Mark read', 'Als gelesen markieren')}</button
-          >{/if}
+          >
+            {t('Mark read', 'Als gelesen markieren')}
+          </button>{/if}
       </article>{:else}<p class="empty">
         {t('No notifications at these levels.', 'Keine Mitteilungen in diesen Stufen.')}
       </p>{/each}
@@ -1362,13 +1432,14 @@
           {data.tools.last_update ? new Date(data.tools.last_update).toLocaleString(lang) : '—'}
         </dd>
       </dl>
-      {#if data.tools.error}<p class="error-text">{data.tools.error}</p>{/if}<label
-        >{t('Update channel', 'Update-Kanal')}<select
+      {#if data.tools.error}<p class="error-text">{data.tools.error}</p>{/if}<label>
+        {t('Update channel', 'Update-Kanal')}<select
           bind:value={channel}
           onchange={() => (channelEdited = true)}
-          ><option value="nightly">Nightly</option><option value="stable">Stable</option></select
-        ></label
-      >
+        >
+          <option value="nightly">Nightly</option><option value="stable">Stable</option>
+        </select>
+      </label>
       <p class="muted">
         {t(
           'Daily tool updates run independently of downloads. Updates apply to new jobs.',
@@ -1383,14 +1454,16 @@
               await mutation('/tools/update', { channel });
               channelEdited = false;
             })}
-          >{data.tools.updating
+        >
+          {data.tools.updating
             ? t('Updating…', 'Wird aktualisiert…')
-            : t('Update now', 'Jetzt aktualisieren')}</button
-        ><button
+            : t('Update now', 'Jetzt aktualisieren')}
+        </button><button
           disabled={busy || data.tools.updating}
           onclick={() => run(() => mutation('/tools/rollback'))}
-          >{t('Roll back', 'Zurücksetzen')}</button
         >
+          {t('Roll back', 'Zurücksetzen')}
+        </button>
       </div>
     </section>
     <section class="card">
@@ -1402,13 +1475,13 @@
         )}
       </p>
       {#each data.roots as root}<div class="root">
-          <strong>{root.name}</strong><code>{root.id}</code><span
-            >{root.available
+          <strong>{root.name}</strong><code>{root.id}</code><span>
+            {root.available
               ? root.writable
                 ? t('Available · writable', 'Verfügbar · beschreibbar')
                 : t('Available · read only', 'Verfügbar · nur lesbar')
-              : t('Unavailable — no writes', 'Nicht verfügbar — keine Schreibzugriffe')}</span
-          >{#if root.path}<span class="path muted">{root.path}</span>{/if}
+              : t('Unavailable — no writes', 'Nicht verfügbar — keine Schreibzugriffe')}
+          </span>{#if root.path}<span class="path muted">{root.path}</span>{/if}
         </div>{/each}
     </section>
     <section class="card">
